@@ -1,89 +1,119 @@
-# Exercice 2 : jetons sur une grille (algorithme génétique)
+# Exercice 1 : robot dans un labyrinthe (algorithme génétique)
 
 Heuristiques & Méta-heuristiques – LSI3 – Faculté des Sciences de Sfax
 Réalisé par : **Nom Prénom** – Groupe : **…**
 
 ## Problème
 
-Sur une grille de **n lignes et n colonnes**, on veut placer **k jetons** (k < n²) de sorte que **chaque ligne et chaque colonne contienne un nombre pair de jetons**. Exemple : n = 5, k = 10.
+Un robot se déplace dans un labyrinthe de 10 × 10 cases. Les cases tramées sont des murs, les cases blanches sont libres. Il part de l'**entrée (1,1)** (en haut à gauche) et doit atteindre la **sortie (10,10)** (en bas à droite). Il s'arrête dès qu'il :
 
-Exemple de solution faisable (n = 5, k = 10), trouvée par le programme :
+- se cogne contre un mur (ou sort de la grille) ;
+- revient sur une case déjà visitée ;
+- ou atteint la sortie.
+
+Le but est de trouver un parcours menant à la sortie avec un algorithme génétique.
+
+## Le labyrinthe utilisé
+
+La grille est le tableau `LABY` du programme (`1` = mur, `0` = case libre). Entrée : `LABY[0][0]`, sortie : `LABY[9][9]`. Pour changer de labyrinthe, il suffit de modifier ce tableau.
 
 ```
- · · · ● ●   | 2
- ● ● · · ·   | 2
- ● · ● · ·   | 2
- · ● · ● ·   | 2
- · · ● · ●   | 2
- ---------
- 2 2 2 2 2
+      1  2  3  4  5  6  7  8  9 10
+  1   D  .  .  .  .  .  .  .  .  .
+  2   #  #  .  #  #  #  .  #  #  .
+  3   .  .  .  .  .  #  .  .  .  .
+  4   .  #  #  #  .  #  #  #  #  .
+  5   .  .  .  #  .  .  .  .  .  .
+  6   #  #  .  #  #  #  #  #  #  .
+  7   .  .  .  .  .  .  .  .  #  .
+  8   .  #  #  #  #  #  #  .  #  .
+  9   .  .  .  .  .  .  #  .  .  .
+ 10   #  #  #  #  #  .  .  .  #  S
 ```
 
-## Question 1 : taille de l'espace de recherche
+`D` = départ, `S` = sortie, `#` = mur. Le plus court chemin de ce labyrinthe fait 18 pas (vérifié par un parcours en largeur).
 
-On choisit k cases parmi les n² cases de la grille :
+## Question 1 : codage des individus
 
-> **C(n², k) = C(25, 10) = 3 268 760 grilles possibles**
+Un individu (chromosome) est une **liste de L = 40 déplacements**. Chaque gène est un entier qui code une direction :
 
-Remarques :
+| Gène | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| Direction | Haut | Bas | Gauche | Droite |
 
-- Si on ne fixe pas k (codage binaire libre de 25 cases, chacune pleine ou vide), l'espace est 2²⁵ = 33 554 432.
-- Parmi les 3 268 760 grilles, seules **12 840** sont faisables (0,39 %). Ce nombre a été obtenu par deux méthodes qui donnent le même résultat : énumération complète des 3 268 760 grilles, et énumération des 2¹⁶ grilles à lignes et colonnes paires (une grille paire est déterminée par son bloc 4 × 4).
-- **k doit être pair** : le nombre total de jetons est la somme des jetons de chaque ligne, qui sont tous pairs. Pour k impair il n'existe aucune solution.
+La fonction `creer_individu()` tire 40 gènes au hasard ; `creer_population()` en crée 100.
 
-## Question 2a : codage des solutions
+**Décodage** (fonction `parcours`) : on déroule les gènes un par un à partir de l'entrée. Le robot s'arrête s'il sort de la grille, touche un mur, revient sur une case déjà visitée ou atteint la sortie. Les gènes restants sont alors ignorés. La longueur 40 laisse une marge, puisque le plus court chemin fait 18 pas. L'espace de recherche compte 4⁴⁰ ≈ 1,2 × 10²⁴ individus : on ne peut pas tout énumérer.
 
-Un individu est un **ensemble de k = 10 cases distinctes**, numérotées de 0 à 24 (la case de la ligne i, colonne j porte le numéro 5i + j). Exemple : `[3, 4, 5, 6, 10, 12, 16, 18, 22, 24]`.
+## Question 2 : fonction fitness (à maximiser)
 
-Ce codage garantit **par construction** que la grille contient exactement k jetons. L'AG n'a donc à gérer que la contrainte de parité.
+On simule le robot, puis on note l'endroit où il s'arrête (`fin`) :
 
-## Question 2b : fonction fitness (à maximiser)
-
-On compte les lignes et colonnes qui contiennent un nombre **impair** de jetons (les violations) :
-
-> **fitness = 2n − (lignes impaires + colonnes impaires)**
-
-La fitness vaut 2n = 10 si et seulement si la solution est faisable. Plus il y a de lignes ou de colonnes impaires, plus la fitness diminue.
-
-## Question 2c : code complet
-
-Fichier `exercice_jetons.py`. Les opérateurs implémentés :
-
-| Opérateur | Choix |
+| Terme | Valeur |
 |---|---|
-| Sélection | tournoi (taille 3) et loterie (roulette) |
-| Croisement | croisement d'ensembles : les cases communes aux deux parents sont conservées, on complète avec des cases choisies parmi celles qui ne sont que chez un parent (probabilité 0,8) |
-| Mutation | déplacement d'un jeton vers une case vide (probabilité 0,3) |
-| Élitisme | les 2 meilleurs individus sont conservés |
-| Paramètres | 50 individus, 200 générations maximum, arrêt dès qu'une solution faisable est trouvée |
+| Proximité de la sortie | `18 − d`, où `d` est la distance de Manhattan entre `fin` et la sortie (de 0 à 18) |
+| Bonus de progression | `+ 0,1 × nombre de cases visitées` (petit bonus pour les chemins longs sans erreur) |
+| Bonus de succès | si `fin` = sortie : `+ 100 − nombre de cases visitées` |
 
-Le croisement et la mutation produisent toujours des individus valides : exactement k cases distinctes, sans réparation.
+Le gros bonus de succès fait passer tout individu qui atteint la sortie bien devant les autres, et le terme `100 − nombre de cases` préfère les chemins courts. Un robot qui se cogne dès le premier pas obtient une fitness très faible.
+
+## Question 3 : opérateur de mutation
+
+**Mutation ponctuelle** (fonction `mutation`) : chaque gène est remplacé par une direction tirée au hasard avec la probabilité **P_MUTATION = 0,05**. Avec 40 gènes, un individu subit en moyenne 2 changements. La mutation introduit de nouvelles directions et permet de sortir des impasses.
+
+## Question 4 : code complet et opérateurs génétiques
+
+Fichier `exercice_labyrinthe.py`.
+
+| Élément | Choix |
+|---|---|
+| Population initiale | 100 individus aléatoires |
+| Sélection | tournoi de taille 3 (`selection_tournoi`) |
+| Croisement | à un point, probabilité 0,9 (`croisement`) |
+| Mutation | ponctuelle, probabilité 0,05 par gène (`mutation`) |
+| Élitisme | les 2 meilleurs individus passent à la génération suivante |
+| Arrêt | sortie trouvée, ou 300 générations |
+
+Déroulement de `algorithme_genetique()` :
+
+1. Créer la population initiale.
+2. Calculer la fitness de chaque individu et mémoriser le meilleur trouvé.
+3. Si le meilleur atteint la sortie, arrêter.
+4. Sinon, copier les 2 élites, puis former des enfants (deux parents par tournoi, croisement, mutation) jusqu'à remplir la population.
+5. Recommencer à l'étape 2.
 
 ## Exécution
 
 ```bash
-python exercice_jetons.py
+python exercice_labyrinthe.py
 ```
 
-Aucune bibliothèque externe n'est nécessaire.
+Aucune bibliothèque externe n'est nécessaire. Le programme n'utilise pas de graine : les résultats varient d'une exécution à l'autre.
 
 ## Résultats
 
-Exécution avec graine 1 : la solution faisable est trouvée à la **génération 2**.
+Exemple d'exécution : la fitness du meilleur passe de 3,4 (génération 0) à 12,2 (génération 20) puis à 17,9 (génération 40), et la **sortie est trouvée à la génération 45**. Le parcours trouvé fait 18 pas, c'est-à-dire le plus court chemin :
 
-| Génération | 0 | 1 | 2 |
-|---|---|---|---|
-| Meilleure fitness | 8 | 8 | **10** |
+```
+déplacements : DDDDDDBBDDDBBBBBBB
+```
 
-Comparaison sur 100 exécutions :
+```
+      1  2  3  4  5  6  7  8  9 10
+  1   D  *  *  *  *  *  *  .  .  .
+  2   #  #  .  #  #  #  *  #  #  .
+  3   .  .  .  .  .  #  *  *  *  *
+  4   .  #  #  #  .  #  #  #  #  *
+  5   .  .  .  #  .  .  .  .  .  *
+  6   #  #  .  #  #  #  #  #  #  *
+  7   .  .  .  .  .  .  .  .  #  *
+  8   .  #  #  #  #  #  #  .  #  *
+  9   .  .  .  .  .  .  #  .  .  *
+ 10   #  #  #  #  #  .  .  .  #  S
+```
 
-| Sélection | Solutions faisables | Génération moyenne |
-|---|---|---|
-| Tournoi | 100 / 100 | 3,2 |
-| Loterie | 100 / 100 | 4,9 |
-
-Le problème est facile pour l'AG : une solution faisable est trouvée en quelques générations, alors qu'elle représente seulement 0,39 % de l'espace de recherche. Le tournoi est un peu plus rapide que la loterie.
+Sur 30 exécutions indépendantes, l'algorithme trouve la sortie **30 fois sur 30**, en moyenne à la génération 40 (au plus à la génération 55). Tous les parcours trouvés font 18 pas, soit la longueur optimale. La fitness progresse régulièrement, car la distance à la sortie diminue le long du chemin ; le bonus `100 − nombre de cases` pousse ensuite vers le chemin le plus court.
 
 ### Capture d'exécution
 
-![Exécution exercice jetons](![execution_ex2.png](execution_ex2.png)
+![Exécution exercice labyrinthe](execution_ex1.png)
