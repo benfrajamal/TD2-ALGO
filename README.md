@@ -1,25 +1,29 @@
-# Rendu TD N°2 - Recherche Opérationnelle
+# PSO & ACO (Algorithmes Évolutionnaires)
 
-**Étudiante :** Amal Ben Fradj  
-**Filière :** Licence en Sciences de l'Informatique - Faculté des Sciences de Sfax  
+Implémentations Python de deux métaheuristiques d'optimisation :
 
-## Contenu du projet
-Ce dépôt GitHub contient la résolution en Python des exercices du Travaux Dirigés N°2 :
+1. **PSO (`pso_function.py`)** : Optimisation par Essaim de Particules appliquée à la minimisation de la fonction de **Rastrigin** en dimension $n = 5$ sur $[-5.12, 5.12]^5$.
+2. **ACO (`ACO_TSP.py`)** : Algorithme de Colonie de Fourmis appliqué au **Problème du Voyageur de Commerce (TSP)** sur une matrice de distances à 10 villes.
 
-* **Exercice 2 (`ex2.py` / `main.py`) :** Problème de transport résolu par la méthode de **Recherche Taboue**.
-* **Exercice 3 (`ex3.py`) :** Problème du Voyageur de Commerce (TSP) résolu par :
-  * La **Recherche Taboue** (solution initiale : `1-2-3-4-5-6-7-8-1`).
-  * Le **Recuit Simulé** (sur 5 itérations avec variation empirique de la température).
+## Fichiers
 
----
+- `pso_function.py` — Minimisation de la fonction de Rastrigin par PSO (avec mise à jour correcte de `personal_best_values`, copie indépendante de `global_best_position`, et décroissance linéaire du poids d'inertie $w \in [0.4, 0.9]$).
+- `ACO_TSP.py` — Résolution du TSP à 10 villes par colonie de fourmis (gestion sûre des distances infinies `float('inf')`, sélection par roulette avec repli sûr, évaporation $(1 - \rho)\tau_{ij}$).
 
-## Résultats des Exécutions
+## Prérequis & Exécution
 
-### Exercice 2 : Recherche Taboue (Transport)
-![Résultat Exercice 2](captures/resultat_ex2.png)
+```bash
+pip install numpy
+python pso_function.py
+python ACO_TSP.py
+```
 
-### Exercice 3 : Recherche Taboue (TSP)
-![Résultat Tabou Ex3](captures/resultat2_ex3.png)
+## Exemple de sortie
 
-### Exercice 3 : Recuit Simulé (TSP)
-![Résultat Recuit Ex3](captures/resultat1_ex3.png)
+```text
+Meilleure solution trouvée : [-9.94958638e-01  9.94958638e-01  1.20305796e-09 -2.27599243e-09 -4.35075886e-09]
+Meilleure valeur trouvée : 1.9899181141865796
+
+Meilleur Chemin: [6, 8, 7, 4, 3, 2, 9, 1, 0, 5]
+Distance Totale: 17
+```
